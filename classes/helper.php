@@ -40,7 +40,20 @@ namespace tool_configascode;
  */
 class helper {
     /**
-     * Normalises an environment name to a known policy prefix.
+     * Returns whether a string is a safe environment name part, this implements
+     * same check as clean_param($value, PARAM_SAFEDIR) without the cleaning.
+     * We need to reimplement as moodlelib's is only available after config.php is loaded
+     * and we need to use this in code called before this occurs.
+     *
+     * @param string $value Environment name part.
+     * @return bool Whether the value is safe.
+     */
+    private static function is_safe_environment_part(string $value): bool {
+        return preg_match('/^[a-zA-Z0-9_\-]*$/', $value) === 1;
+    }
+
+    /**
+     * Normalises a safe environment name, mapping built-in prefixes to their canonical names.
      *
      * @param ?string $env Source environment name.
      * @return string Normalised environment name.
@@ -52,11 +65,32 @@ class helper {
 
         $env = strtolower(trim($env));
         $prefixes = ['prod', 'stage', 'dev', 'local', 'default'];
+        // A dotted name is valid only with a known prefix and one safe, non-empty suffix.
+        if (strpos($env, '.') !== false) {
+            $parts = explode('.', $env);
+            if (
+                count($parts) !== 2 ||
+                !in_array($parts[0], $prefixes, true) ||
+                $parts[1] === '' ||
+                !self::is_safe_environment_part($parts[1])
+            ) {
+                return 'default';
+            }
+            $env = $parts[0];
+        }
+
+        // Reject unsafe names rather than letting Moodle sanitize them into another policy name.
+        if (!self::is_safe_environment_part($env)) {
+            return 'default';
+        }
+
+        // Collapse built-in names and safe suffixes to their canonical policy prefix.
         foreach ($prefixes as $prefix) {
             if (strpos($env, $prefix) === 0) {
                 return $prefix;
             }
         }
+
         return $env;
     }
 
