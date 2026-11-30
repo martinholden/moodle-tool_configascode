@@ -105,6 +105,36 @@ final class helper_test extends basic_testcase {
     }
 
     /**
+     * Test whether an environment name part contains only safe characters.
+     *
+     * @covers \tool_configascode\helper::is_safe_environment_part
+     * @param string $value The environment name part to test.
+     * @param bool $expected Whether the value is safe.
+     * @dataProvider safe_environment_part_provider
+     */
+    public function test_is_safe_environment_part(string $value, bool $expected): void {
+        $method = new \ReflectionMethod(\tool_configascode\helper::class, 'is_safe_environment_part');
+        $method->setAccessible(true);
+
+        $this->assertSame($expected, $method->invoke(null, $value));
+    }
+
+    /**
+     * Provides safe and unsafe environment name parts.
+     *
+     * @return array List of data sets - (string) data set name => (array) data
+     */
+    public static function safe_environment_part_provider(): array {
+        return [
+            'Empty value' => ['value' => '', 'expected' => true],
+            'Alphanumeric with underscore and hyphen' => ['value' => 'qa_2-west', 'expected' => true],
+            'Dot is unsafe' => ['value' => 'qa.west', 'expected' => false],
+            'Whitespace is unsafe' => ['value' => 'qa west', 'expected' => false],
+            'Path separator is unsafe' => ['value' => 'qa/west', 'expected' => false],
+        ];
+    }
+
+    /**
      * Test normalized_environment work as expected.
      *
      * @covers \tool_configascode\helper::normalise_environment

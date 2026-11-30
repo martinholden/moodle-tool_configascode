@@ -39,7 +39,6 @@ namespace tool_configascode;
  * Shared policy and environment helpers.
  */
 class helper {
-
     /**
      * Returns whether a string is a safe environment name part, this implements
      * same check as clean_param($value, PARAM_SAFEDIR) without the cleaning.
@@ -52,7 +51,6 @@ class helper {
     private static function is_safe_environment_part(string $value): bool {
         return preg_match('/^[a-zA-Z0-9_\-]*$/', $value) === 1;
     }
-
 
     /**
      * Normalises a safe environment name, mapping built-in prefixes to their canonical names.
