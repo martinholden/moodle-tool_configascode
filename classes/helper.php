@@ -55,15 +55,19 @@ class helper {
         // A dotted name is valid only with a known prefix and one safe, non-empty suffix.
         if (strpos($env, '.') !== false) {
             $parts = explode('.', $env);
-            if (count($parts) !== 2 || !in_array($parts[0], $prefixes, true) ||
-                    $parts[1] === '' || clean_param($parts[1], PARAM_SAFEDIR) !== $parts[1]) {
+            if (
+                count($parts) !== 2 ||
+                !in_array($parts[0], $prefixes, true) ||
+                $parts[1] === '' ||
+                \clean_param($parts[1], PARAM_SAFEDIR) !== $parts[1]
+            ) {
                 return 'default';
             }
             $env = $parts[0];
         }
 
         // Reject unsafe names rather than letting Moodle sanitize them into another policy name.
-        if (clean_param($env, PARAM_SAFEDIR) !== $env) {
+        if (\clean_param($env, PARAM_SAFEDIR) !== $env) {
             return 'default';
         }
 
