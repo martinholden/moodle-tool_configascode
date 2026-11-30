@@ -38,5 +38,10 @@
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 function xmldb_tool_configascode_upgrade($oldversion) {
+
+    if ($oldversion < 2026110201) {
+        upgrade_plugin_savepoint(true, 2026110201, 'tool', 'configascode');
+    }
+
     return true;
 }

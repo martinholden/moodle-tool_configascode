@@ -29,7 +29,7 @@ The plugin supports the following standard environment values:
 - `local` - Used for a local development environment
 - `default` - This is a fallback when the environment does not match any of the above.
 
-Your environment variable `ENV` is normalised by trimming and lowercasing it, then checking whether it starts with one of these values. So if you use `PRODUCTION`, it will match `prod`.
+The environment variable `ENV` is trimmed and lowercased before it is validated. Built-in environment names are matched by prefix, so `PRODUCTION` matches `prod`. A built-in prefix may also be followed by one dot and a non-empty safe suffix, so `DEV.local` matches `dev`. Unsafe characters or invalid dotted values fall back to `default`.
 
 ## Configuration as Code Policies
 
@@ -110,9 +110,11 @@ You can create additional policy files if you need more environment names, such 
 
 For example, if you want a QA environment, copy `policy/prod.php` to `policy/qa.php` and adjust the settings for that environment.
 
-Unlike the built-in environment names, custom policy files do not get prefix matching or normalisation support. The file name must exactly match the trimmed, lowercase value of `ENV`.
+Unlike the built-in environment names, custom policy files do not get prefix matching. Their file name must exactly match the trimmed, lowercase value of `ENV`, and may contain only ASCII letters, digits, underscores, and hyphens.
 
 So if `ENV` is set to `QA`, Moodle will load `policy/qa.php`. If `ENV` is set to `QA01` or `qa-test`, it will not match `qa.php` unless you create a matching file such as `qa01.php`.
+
+For built-in names, a single dot is allowed only after the complete prefix and only when followed by a non-empty safe suffix: `DEV.local` and `PROD.container1` both resolve to their built-in policies. Dots are not allowed in custom environment names, and multiple dots or unsafe suffix characters cause the `default.php` policy to be used.
 
 ### Converting a site preset file
 You can use the command line utility `cli/convertpresets.php` to convert [Site Admin Presets](https://docs.moodle.org/405/en/Site_admin_presets) files into a policy file.
@@ -143,6 +145,7 @@ Examples:
 - `prod001` becomes `prod`
 - `STAGE-2` becomes `stage`
 - `DEV.local` becomes `dev`
+- `PROD.container1` becomes `prod`
 - `local-dev` becomes `local`
 
 The plugin then loads the matching policy file from the plugin's `policy/` directory.
