@@ -51,12 +51,21 @@ class helper {
         }
 
         $env = strtolower(trim($env));
+        // Resolve built-in environments first to preserve their prefix matching, including suffixes
+        // such as "dev.local". They always resolve to fixed, safe policy names.
         $prefixes = ['prod', 'stage', 'dev', 'local', 'default'];
         foreach ($prefixes as $prefix) {
             if (strpos($env, $prefix) === 0) {
                 return $prefix;
             }
         }
+
+        // Custom environment names become policy filename components. Reject names that Moodle
+        // would sanitize, rather than silently changing them to select a different policy.
+        if (clean_param($env, PARAM_SAFEDIR) !== $env) {
+            return 'default';
+        }
+
         return $env;
     }
 

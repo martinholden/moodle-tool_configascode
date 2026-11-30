@@ -114,6 +114,8 @@ Unlike the built-in environment names, custom policy files do not get prefix mat
 
 So if `ENV` is set to `QA`, Moodle will load `policy/qa.php`. If `ENV` is set to `QA01` or `qa-test`, it will not match `qa.php` unless you create a matching file such as `qa01.php`.
 
+Built-in environment names are still matched by prefix, so `DEV.local` matches `dev`. Custom environment names may contain only ASCII letters, digits, underscores, and hyphens. Other characters, including dots, make the value invalid and cause the `default.php` policy to be used.
+
 ### Converting a site preset file
 You can use the command line utility `cli/convertpresets.php` to convert [Site Admin Presets](https://docs.moodle.org/405/en/Site_admin_presets) files into a policy file.
 

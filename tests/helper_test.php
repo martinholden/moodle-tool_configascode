@@ -150,6 +150,13 @@ final class helper_test extends basic_testcase {
             'With suffix not removed - unknownenv001' => ['env' => 'unknownenv001', 'expected' => 'unknownenv001'],
             'Mixed case with suffix - ProD001' => ['env' => 'ProD001', 'expected' => 'prod'],
             'With padding - "  prod  "' => ['env' => '  prod  ', 'expected' => 'prod'],
+            'Safe custom name with hyphen' => ['env' => 'qa-test', 'expected' => 'qa-test'],
+            'Safe custom name with underscore' => ['env' => 'qa_test', 'expected' => 'qa_test'],
+            'Custom name with dot' => ['env' => 'qa.test', 'expected' => 'default'],
+            'Forward slash traversal' => ['env' => '../../martin', 'expected' => 'default'],
+            'Traversal after custom prefix' => ['env' => 'qa/../../martin', 'expected' => 'default'],
+            'Backslash traversal' => ['env' => '..\\..\\martin', 'expected' => 'default'],
+            'Drive-qualified path' => ['env' => 'C:\\martin', 'expected' => 'default'],
         ];
     }
 
@@ -204,6 +211,26 @@ final class helper_test extends basic_testcase {
         });
 
         $this->assertSame('admin/tool/configascode/policy/stage.php', $result);
+    }
+
+    /**
+     * Test get_policy_path does not allow traversal in the environment name.
+     *
+     * @covers \tool_configascode\helper::get_policy_path
+     */
+    public function test_get_policy_path_rejects_traversal_environment(): void {
+        $environments = ['../../martin', 'qa/../../martin', '..\\..\\martin'];
+
+        foreach ($environments as $environment) {
+            $this->assertSame(
+                'admin/tool/configascode/policy/default.php',
+                \tool_configascode\helper::get_policy_path($environment, false, false)
+            );
+            $this->assertSame(
+                dirname(__DIR__) . '/classes/../policy/default.php',
+                \tool_configascode\helper::get_policy_path($environment, false, true)
+            );
+        }
     }
 
     /**
