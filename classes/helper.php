@@ -40,7 +40,7 @@ namespace tool_configascode;
  */
 class helper {
     /**
-     * Normalises an environment name to a known policy prefix.
+     * Normalises a safe environment name, mapping built-in prefixes to their canonical names.
      *
      * @param ?string $env Source environment name.
      * @return string Normalised environment name.
@@ -51,19 +51,27 @@ class helper {
         }
 
         $env = strtolower(trim($env));
-        // Resolve built-in environments first to preserve their prefix matching, including suffixes
-        // such as "dev.local". They always resolve to fixed, safe policy names.
         $prefixes = ['prod', 'stage', 'dev', 'local', 'default'];
+        // A dotted name is valid only with a known prefix and one safe, non-empty suffix.
+        if (strpos($env, '.') !== false) {
+            $parts = explode('.', $env);
+            if (count($parts) !== 2 || !in_array($parts[0], $prefixes, true) ||
+                    $parts[1] === '' || clean_param($parts[1], PARAM_SAFEDIR) !== $parts[1]) {
+                return 'default';
+            }
+            $env = $parts[0];
+        }
+
+        // Reject unsafe names rather than letting Moodle sanitize them into another policy name.
+        if (clean_param($env, PARAM_SAFEDIR) !== $env) {
+            return 'default';
+        }
+
+        // Collapse built-in names and safe suffixes to their canonical policy prefix.
         foreach ($prefixes as $prefix) {
             if (strpos($env, $prefix) === 0) {
                 return $prefix;
             }
-        }
-
-        // Custom environment names become policy filename components. Reject names that Moodle
-        // would sanitize, rather than silently changing them to select a different policy.
-        if (clean_param($env, PARAM_SAFEDIR) !== $env) {
-            return 'default';
         }
 
         return $env;

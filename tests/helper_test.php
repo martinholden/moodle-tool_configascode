@@ -133,18 +133,28 @@ final class helper_test extends basic_testcase {
             'Lowercase - prod' => ['env' => 'prod', 'expected' => 'prod'],
             'Uppercase - PROD' => ['env' => 'PROD', 'expected' => 'prod'],
             'With suffix - prod001' => ['env' => 'prod001', 'expected' => 'prod'],
+            'With suffix - prod.local' => ['env' => 'prod.local', 'expected' => 'prod'],
             'Lowercase - stage' => ['env' => 'stage', 'expected' => 'stage'],
             'Uppercase - STAGE' => ['env' => 'STAGE', 'expected' => 'stage'],
             'With suffix - stage-2' => ['env' => 'stage-2', 'expected' => 'stage'],
+            'With suffix - stage.local' => ['env' => 'stage.local', 'expected' => 'stage'],
+            'Mixed case prefix - DeVeLoPmEnT' => ['env' => 'DeVeLoPmEnT', 'expected' => 'dev'],
+            'Mixed case hyphenated suffix - StAgE-US-East' => ['env' => 'StAgE-US-East', 'expected' => 'stage'],
             'Lowercase - dev' => ['env' => 'dev', 'expected' => 'dev'],
             'Uppercase - DEV' => ['env' => 'DEV', 'expected' => 'dev'],
             'With suffix - dev.local' => ['env' => 'dev.local', 'expected' => 'dev'],
+            'With single dotted suffix - dev.testing' => ['env' => 'dev.testing', 'expected' => 'dev'],
+            'With multiple dotted suffixes' => ['env' => 'dev.local.extra', 'expected' => 'default'],
+            'With empty dotted suffix' => ['env' => 'dev.', 'expected' => 'default'],
             'Lowercase - local' => ['env' => 'local', 'expected' => 'local'],
             'Uppercase - LOCAL' => ['env' => 'LOCAL', 'expected' => 'local'],
             'With suffix - local001' => ['env' => 'local001', 'expected' => 'local'],
+            'With suffix - local.local' => ['env' => 'local.local', 'expected' => 'local'],
+            'Mixed case dotted suffix - LoCaL.OVERRIDE' => ['env' => 'LoCaL.OVERRIDE', 'expected' => 'local'],
             'Lowercase - default' => ['env' => 'default', 'expected' => 'default'],
             'Uppercase - DEFAULT' => ['env' => 'DEFAULT', 'expected' => 'default'],
             'With suffix - default001' => ['env' => 'default001', 'expected' => 'default'],
+            'With suffix - default.local' => ['env' => 'default.local', 'expected' => 'default'],
             'Lowercase - unknownenv' => ['env' => 'unknownenv', 'expected' => 'unknownenv'],
             'Uppercase - UNKNOWNENV' => ['env' => 'UNKNOWNENV', 'expected' => 'unknownenv'],
             'With suffix not removed - unknownenv001' => ['env' => 'unknownenv001', 'expected' => 'unknownenv001'],
@@ -155,8 +165,14 @@ final class helper_test extends basic_testcase {
             'Custom name with dot' => ['env' => 'qa.test', 'expected' => 'default'],
             'Forward slash traversal' => ['env' => '../../martin', 'expected' => 'default'],
             'Traversal after custom prefix' => ['env' => 'qa/../../martin', 'expected' => 'default'],
+            'Traversal after built-in prefix' => ['env' => 'prod/../../foo', 'expected' => 'default'],
             'Backslash traversal' => ['env' => '..\\..\\martin', 'expected' => 'default'],
             'Drive-qualified path' => ['env' => 'C:\\martin', 'expected' => 'default'],
+            'Null bytes or control characters' => ['env' => "prod\0admin", 'expected' => 'default'],
+            'Shell injection characters' => ['env' => 'prod; rm -rf /', 'expected' => 'default'],
+            'SQL injection style quotes' => ['env' => "prod' OR '1'='1", 'expected' => 'default'],
+            'HTML / XSS tags' => ['env' => '<script>alert(1)</script>', 'expected' => 'default'],
+            'Extremely long environment name' => ['env' => str_repeat('a', 300), 'expected' => str_repeat('a', 300)],
         ];
     }
 
@@ -185,6 +201,19 @@ final class helper_test extends basic_testcase {
         });
 
         $this->assertSame('stage', $result);
+    }
+
+    /**
+     * Test get_environment normalises a dotted built-in process environment.
+     *
+     * @covers \tool_configascode\helper::get_environment
+     */
+    public function test_get_environment_normalises_dotted_process_env(): void {
+        $result = $this->with_env_value('DEV.local', function (): string {
+            return \tool_configascode\helper::get_environment();
+        });
+
+        $this->assertSame('dev', $result);
     }
 
     /**
